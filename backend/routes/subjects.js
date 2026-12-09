@@ -1,0 +1,5 @@
+import {Router} from 'express';import Subject from '../models/Subject.js';import {protect,allowRoles} from '../middleware/auth.js';
+const router=Router();router.get('/',protect,async(req,res,next)=>{try{const q=req.query.semester?{semester:Number(req.query.semester)}:{};res.json(await Subject.find(q).sort({semester:1,code:1}))}catch(e){next(e)}});
+router.post('/',protect,allowRoles('teacher'),async(req,res,next)=>{try{const {name,code,credits,semester}=req.body;const s=await Subject.create({name,code,credits,semester});res.status(201).json(s)}catch(e){next(e)}});
+router.put('/:id',protect,allowRoles('teacher'),async(req,res,next)=>{try{const s=await Subject.findByIdAndUpdate(req.params.id,req.body,{new:true,runValidators:true});if(!s)return res.status(404).json({message:'Subject not found'});res.json(s)}catch(e){next(e)}});
+router.delete('/:id',protect,allowRoles('teacher'),async(req,res,next)=>{try{const s=await Subject.findByIdAndDelete(req.params.id);if(!s)return res.status(404).json({message:'Subject not found'});res.json({message:'Subject deleted'})}catch(e){next(e)}});export default router;

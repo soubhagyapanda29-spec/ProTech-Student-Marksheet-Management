@@ -1,0 +1,5 @@
+import {Router} from 'express';import bcrypt from 'bcryptjs';import User from '../models/User.js';import {protect,allowRoles} from '../middleware/auth.js';
+const router=Router();router.use(protect,allowRoles('teacher'));
+router.get('/',async(req,res,next)=>{try{const users=await User.find({role:'student'}).select('-password').sort({name:1});res.json(users)}catch(e){next(e)}});
+router.post('/',async(req,res,next)=>{try{const {name,email,password,rollNo,department}=req.body;if(!name||!email||!password||!rollNo)return res.status(400).json({message:'name, email, password and rollNo are required'});const hash=await bcrypt.hash(password,12);const user=await User.create({name,email,password:hash,rollNo,department,role:'student'});res.status(201).json({id:user._id,name:user.name,email:user.email,rollNo:user.rollNo,role:user.role})}catch(e){next(e)}});
+router.delete('/:id',async(req,res,next)=>{try{const u=await User.findOneAndDelete({_id:req.params.id,role:'student'});if(!u)return res.status(404).json({message:'Student not found'});res.json({message:'Student deleted'})}catch(e){next(e)}});export default router;

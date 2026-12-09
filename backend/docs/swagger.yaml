@@ -1,0 +1,568 @@
+openapi: 3.0.3
+info:
+  title: ProTech Student Marksheet Management System API
+  version: 1.0.0
+  description: |
+    API documentation for the ProTech Student Marksheet Management System.
+    Authentication uses JWT bearer tokens. Teacher-only operations require a
+    token belonging to a teacher account. Confirm request fields and response
+    shapes against the current backend implementation before publishing this
+    specification as the final contract.
+servers:
+  - url: http://localhost:5000/api
+    description: Local development server
+
+tags:
+  - name: Health
+  - name: Authentication
+  - name: Students
+  - name: Subjects
+  - name: Examinations
+  - name: Marks
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Invalid credentials
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: teacher@protech.demo
+        password:
+          type: string
+          format: password
+          example: Teacher@123
+    LoginResponse:
+      type: object
+      description: Example response; token and user property names should match the auth route.
+      properties:
+        token:
+          type: string
+          description: JWT access token
+        user:
+          $ref: '#/components/schemas/User'
+    User:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 665f1a2b3c4d5e6f78901234
+        name:
+          type: string
+          example: Demo Student
+        email:
+          type: string
+          format: email
+          example: student@protech.demo
+        role:
+          type: string
+          enum: [teacher, student]
+        rollNo:
+          type: string
+          example: PT2026001
+    StudentCreate:
+      type: object
+      description: Confirm required fields in backend/routes/users.js.
+      required: [name, email, password, rollNo]
+      properties:
+        name:
+          type: string
+          example: Asha Kumar
+        email:
+          type: string
+          format: email
+          example: asha@example.com
+        password:
+          type: string
+          format: password
+          example: Student@123
+        rollNo:
+          type: string
+          example: PT2026002
+    Subject:
+      type: object
+      properties:
+        _id:
+          type: string
+        name:
+          type: string
+          example: Software Testing
+        code:
+          type: string
+          example: ST101
+        semester:
+          type: integer
+          example: 1
+        credits:
+          type: number
+          example: 4
+    SubjectCreate:
+      type: object
+      required: [name, code, semester, credits]
+      properties:
+        name:
+          type: string
+          example: Software Testing
+        code:
+          type: string
+          example: ST101
+        semester:
+          type: integer
+          minimum: 1
+          maximum: 8
+          example: 1
+        credits:
+          type: number
+          minimum: 0
+          example: 4
+    Exam:
+      type: object
+      properties:
+        _id:
+          type: string
+        name:
+          type: string
+          example: Internal Assessment 1
+        semester:
+          type: integer
+          example: 1
+        academicYear:
+          type: string
+          example: 2026-27
+        maxMarks:
+          type: number
+          example: 100
+    ExamCreate:
+      type: object
+      required: [name, semester, academicYear, maxMarks]
+      properties:
+        name:
+          type: string
+          example: Internal Assessment 1
+        semester:
+          type: integer
+          minimum: 1
+          maximum: 8
+          example: 1
+        academicYear:
+          type: string
+          example: 2026-27
+        maxMarks:
+          type: number
+          minimum: 1
+          example: 100
+    MarkCreate:
+      type: object
+      required: [studentId, examId, subjectId, marksObtained]
+      properties:
+        studentId:
+          type: string
+          example: 665f1a2b3c4d5e6f78901234
+        examId:
+          type: string
+          example: 665f1a2b3c4d5e6f78901235
+        subjectId:
+          type: string
+          example: 665f1a2b3c4d5e6f78901236
+        marksObtained:
+          type: number
+          minimum: 0
+          example: 85
+    Mark:
+      type: object
+      properties:
+        _id:
+          type: string
+        studentId:
+          type: string
+        examId:
+          type: string
+        subjectId:
+          type: string
+        marksObtained:
+          type: number
+        grade:
+          type: string
+        gradePoint:
+          type: number
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Check API health
+      security: []
+      responses:
+        '200':
+          description: API is running
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                status: ok
+
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Sign in and receive a JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Invalid email or password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/me:
+    get:
+      tags: [Authentication]
+      summary: Get the currently authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Missing or invalid token
+
+  /students:
+    get:
+      tags: [Students]
+      summary: List students
+      description: Teacher-only endpoint.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Student list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '401':
+          description: Authentication required
+        '403':
+          description: Teacher role required
+    post:
+      tags: [Students]
+      summary: Create a student
+      description: Teacher-only endpoint. Confirm required fields in the backend route.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentCreate'
+      responses:
+        '201':
+          description: Student created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Invalid student data
+        '409':
+          description: Student or email already exists
+        '403':
+          description: Teacher role required
+
+  /students/{id}:
+    delete:
+      tags: [Students]
+      summary: Delete a student
+      description: Teacher-only endpoint.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Student deleted
+        '404':
+          description: Student not found
+        '403':
+          description: Teacher role required
+
+  /subjects:
+    get:
+      tags: [Subjects]
+      summary: List subjects
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Subject list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Subject'
+    post:
+      tags: [Subjects]
+      summary: Create a subject
+      description: Teacher-only endpoint.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubjectCreate'
+      responses:
+        '201':
+          description: Subject created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subject'
+        '400':
+          description: Invalid subject data
+        '403':
+          description: Teacher role required
+        '409':
+          description: Subject code already exists
+
+  /subjects/{id}:
+    put:
+      tags: [Subjects]
+      summary: Update a subject
+      description: Teacher-only endpoint.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubjectCreate'
+      responses:
+        '200':
+          description: Subject updated
+        '404':
+          description: Subject not found
+        '403':
+          description: Teacher role required
+    delete:
+      tags: [Subjects]
+      summary: Delete a subject
+      description: Teacher-only endpoint.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Subject deleted
+        '404':
+          description: Subject not found
+        '403':
+          description: Teacher role required
+
+  /exams:
+    get:
+      tags: [Examinations]
+      summary: List examinations
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Examination list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Exam'
+    post:
+      tags: [Examinations]
+      summary: Create an examination
+      description: Teacher-only endpoint.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExamCreate'
+      responses:
+        '201':
+          description: Examination created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Exam'
+        '400':
+          description: Invalid examination data
+        '403':
+          description: Teacher role required
+
+  /exams/{id}:
+    delete:
+      tags: [Examinations]
+      summary: Delete an examination
+      description: Teacher-only endpoint.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Examination deleted
+        '404':
+          description: Examination not found
+        '403':
+          description: Teacher role required
+
+  /marks:
+    post:
+      tags: [Marks]
+      summary: Save or update student marks
+      description: Teacher-only endpoint. Marks should not exceed the examination maximum marks.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkCreate'
+      responses:
+        '200':
+          description: Marks saved or updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mark'
+        '201':
+          description: Marks created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mark'
+        '400':
+          description: Invalid marks data
+        '403':
+          description: Teacher role required
+
+  /marks/student/{studentId}:
+    get:
+      tags: [Marks]
+      summary: Get marks for a student
+      description: A student may access only their own marks; teachers may access student marks.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: studentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Student marks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Mark'
+        '403':
+          description: Not allowed to view this student's marks
+
+  /marks/my-results:
+    get:
+      tags: [Marks]
+      summary: Get the signed-in student's results
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current student's results, including calculated academic results where available
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Mark'
+        '403':
+          description: Student role required
+
+  /marks/{id}:
+    delete:
+      tags: [Marks]
+      summary: Delete a marks record
+      description: Teacher-only endpoint.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Marks record deleted
+        '404':
+          description: Marks record not found
+        '403':
+          description: Teacher role required
