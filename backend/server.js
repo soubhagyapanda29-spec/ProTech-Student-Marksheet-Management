@@ -93,9 +93,9 @@ const port = process.env.PORT || 5000;
 
 connectDB()
   .then(() => {
-    app.listen(port, () => {
-      console.log(`ProTech API running on http://localhost:${port}`);
-      console.log(`Swagger Docs: http://localhost:${port}/api-docs`);
+    app.listen(port, '0.0.0.0', () => {
+      console.log(`ProTech API running on port ${port}`);
+      console.log(`Swagger Docs: /api-docs`);
     });
   })
   .catch(e => {
