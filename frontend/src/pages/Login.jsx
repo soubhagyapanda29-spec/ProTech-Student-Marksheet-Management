@@ -11,8 +11,8 @@ import {
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
-  const [email, setEmail] = useState('student@protech.demo');
-  const [password, setPassword] = useState('Student@123');
+  const [email, setEmail] = useState('teacher@protech.demo');
+  const [password, setPassword] = useState('Babul@2004');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -109,7 +109,7 @@ export default function Login() {
             <p>Developer Resources</p>
 
             <a
-              href="http://localhost:5000/api-docs"
+              href="https://protech-student-marksheet-management.onrender.com"
               target="_blank"
               rel="noopener noreferrer"
               className="docs-link"
