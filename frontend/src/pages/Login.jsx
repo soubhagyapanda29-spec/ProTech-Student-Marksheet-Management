@@ -109,7 +109,7 @@ export default function Login() {
             <p>Developer Resources</p>
 
             <a
-              href="https://protech-student-marksheet-management.onrender.com"
+              href="href="https://protech-student-marksheet-management.onrender.com/api-docs""
               target="_blank"
               rel="noopener noreferrer"
               className="docs-link"
@@ -119,7 +119,7 @@ export default function Login() {
             </a>
 
             <a
-              href="http://localhost:5000/api-docs/download"
+              href="https://protech-student-marksheet-management.onrender.com/api-docs/download"
               className="docs-link"
             >
               <Download size={17} />
